@@ -290,7 +290,7 @@ const SCEN=[
   {id:'day',label:'☀ 맑은 낮',s:2,w:1,note:'햇빛이 강한 낮. 태양광이 평소의 2배쯤 만들어요.'},
   {id:'cloud',label:'☁ 흐리고 바람 센 날',s:0.5,w:1.8,note:'구름이 껴서 태양광은 줄고, 풍력은 늘어요.'},
   {id:'night',label:'🌙 밤',s:0,w:1,note:'밤에는 태양광이 전기를 만들지 못해요.'},
-  {id:'calm',label:'🌙 바람 없는 밤',s:0,w:0.1,note:'가장 힘든 순간이에요. 태양광도 풍력도 거의 멈춰요.'}];
+  {id:'calm',label:'🌙 바람 없는 밤',s:0,w:0,note:'가장 힘든 순간이에요. 바람이 없으면 풍력 발전기 날개가 돌지 않아 태양광도 풍력도 멈춰요.'}];
 const st={region:null,sun:null,wind:null,rain:null,items:[],scen:'year'};
 let nid=1;
 const newId=()=>Date.now()*1000+Math.floor(Math.random()*1000);
