@@ -273,6 +273,7 @@ const HOUSES=50,HOUSE_KWH=3600,HOUSE_KW=HOUSE_KWH/8760,BUDGET=10,STORE_HOUSES=25
 const fmt=n=>Number.isInteger(n)?String(n):n.toFixed(1);
 const OBJ={sun:'태양광 패널을',wind:'풍력 발전기를',hydro:'수력 발전소를',tide:'조력 발전소를',store:'전기 저장소를'};
 const ICON={sun:'☀',wind:'🌀',hydro:'💧',tide:'🌊',store:'🔋'},NAME={sun:'태양광 패널',wind:'풍력 발전기',hydro:'수력 발전소',tide:'조력 발전소',store:'전기 저장소'};
+const MAX_STORE=2;
 const MINC={sun:.5,wind:3,hydro:4,tide:5,store:2};
 const MSG_NO_HYDRO='바닷가 지역에서는 수력 대신 조력 발전소를 지을 수 있어요. 수력은 내륙 지역만 가능해요.';
 const MSG_NO_TIDE='우리 지역은 바다가 없어서 조력 발전소를 지을 수 없어요. 대신 강 상류에 수력 발전소를 지어 보세요.';
@@ -303,13 +304,13 @@ function costOf(it){return Z(it.z).allow[it.t];}
 function usedBudget(items=st.items){return items.reduce((a,it)=>a+costOf(it),0);}
 function zoneDead(z,R){return !!((z.sea&&!R.coast)||(z.inland&&R.coast));}
 function calc(R,v,items){
-  let sKWh=0,wKWh=0,hKWh=0,tKWh=0,store=false;
+  let sKWh=0,wKWh=0,hKWh=0,tKWh=0,store=0;
   for(const it of items){const z=Z(it.z);if(zoneDead(z,R))continue;
     if(it.t==='sun')sKWh+=(it.z==='roof'?ROOF_KW:SUN_KW)*v.sun*0.6;
     else if(it.t==='wind')wKWh+=windKW(v.wind,z.wm)*8760;
     else if(it.t==='hydro')hKWh+=hydroKW(v.rain)*8760;
     else if(it.t==='tide')tKWh+=TIDE_KW*(R.tf||0)*8760;
-    else store=true;}
+    else store++;}
   return{sKWh,wKWh,hKWh,tKWh,store};
 }
 function zoneAt(x,y){return ZONES.find(z=>x>=z.rect[0]&&x<=z.rect[0]+z.rect[2]&&y>=z.rect[1]&&y<=z.rect[1]+z.rect[3]);}
@@ -317,7 +318,7 @@ function lightAt(r,sc){
   const tot=r.sKWh+r.wKWh+r.hKWh+r.tKWh;if(sc.s===null)return Math.min(HOUSES,Math.floor(tot/HOUSE_KWH));
   let p=r.sKWh/8760*sc.s+r.wKWh/8760*sc.w+(r.hKWh+r.tKWh)/8760;
   // 저장소는 남는 전기를 옮겨 줄 뿐: 부족한 순간을 최대 25채분까지 채우되, 1년 평균 발전량보다 많이 쓸 수는 없음
-  if(r.store&&tot>=HOUSES*HOUSE_KWH*0.8)p=Math.max(p,Math.min(p+STORE_HOUSES*HOUSE_KW,tot/8760));
+  if(r.store&&tot>=HOUSES*HOUSE_KWH*0.8)p=Math.max(p,Math.min(p+r.store*STORE_HOUSES*HOUSE_KW,tot/8760));
   return Math.min(HOUSES,Math.floor(p/HOUSE_KW+1e-9));
 }
 // 발전소 칸을 집을 수 없는 까닭 (없으면 null)
@@ -325,7 +326,7 @@ function trayBlock(t){
   const R=REGIONS[st.region],left=BUDGET-usedBudget();
   if(t==='hydro'&&R.coast)return MSG_NO_HYDRO;
   if(t==='tide'&&!R.coast)return MSG_NO_TIDE;
-  if(t==='store'&&st.items.some(i=>i.t==='store'))return'전기 저장소는 1개만 지을 수 있어요.';
+  if(t==='store'&&st.items.filter(i=>i.t==='store').length>=MAX_STORE)return`전기 저장소는 ${MAX_STORE}개까지만 지을 수 있어요.`;
   if(t==='hydro'&&st.items.some(i=>i.t==='hydro'))return'수력 발전소는 1개만 지을 수 있어요.';
   if(t==='tide'&&st.items.some(i=>i.t==='tide'))return'조력 발전소는 1개만 지을 수 있어요.';
   if(MINC[t]>left)return`돈이 모자라요. 남은 돈 ${fmt(left)}억 원`;
@@ -343,7 +344,7 @@ function check(t,zone,movingId){
   if(t==='hydro'&&zone.id!=='valley')return'수력 발전소는 강 상류(계곡)에만 지을 수 있어요.';
   if(zone.allow[t]===undefined)return zone.why||`${zone.name}에는 ${OBJ[t]} 둘 수 없어요.`;
   const others=st.items.filter(i=>i.id!==movingId);
-  if(t==='store'&&others.some(i=>i.t==='store'))return'전기 저장소는 1개만 지을 수 있어요.';
+  if(t==='store'&&others.filter(i=>i.t==='store').length>=MAX_STORE)return`전기 저장소는 ${MAX_STORE}개까지만 지을 수 있어요.`;
   if(t==='tide'&&others.some(i=>i.t==='tide'))return'조력 발전소는 1개만 지을 수 있어요.';
   if(t!=='store'&&others.filter(i=>i.z===zone.id&&i.t!=='store').length>=zone.max)return`${zone.name}에는 최대 ${zone.max}개까지만 들어가요.`;
   const moving=st.items.find(i=>i.id===movingId);
