@@ -316,7 +316,8 @@ function zoneAt(x,y){return ZONES.find(z=>x>=z.rect[0]&&x<=z.rect[0]+z.rect[2]&&
 function lightAt(r,sc){
   const tot=r.sKWh+r.wKWh+r.hKWh+r.tKWh;if(sc.s===null)return Math.min(HOUSES,Math.floor(tot/HOUSE_KWH));
   let p=r.sKWh/8760*sc.s+r.wKWh/8760*sc.w+(r.hKWh+r.tKWh)/8760;
-  if(r.store&&tot>=HOUSES*HOUSE_KWH*0.8)p+=Math.min(Math.max(0,HOUSES*HOUSE_KW-p),STORE_HOUSES*HOUSE_KW);
+  // 저장소는 남는 전기를 옮겨 줄 뿐: 부족한 순간을 최대 25채분까지 채우되, 1년 평균 발전량보다 많이 쓸 수는 없음
+  if(r.store&&tot>=HOUSES*HOUSE_KWH*0.8)p=Math.max(p,Math.min(p+STORE_HOUSES*HOUSE_KW,tot/8760));
   return Math.min(HOUSES,Math.floor(p/HOUSE_KW+1e-9));
 }
 // 발전소 칸을 집을 수 없는 까닭 (없으면 null)
